@@ -2021,6 +2021,17 @@ msgstr "Bu kayda ait toplam değişiklik setleri sayısı"
 
 #. module: whatsapp_cloud_api_backend
 #. odoo-python
+#: code:addons/whatsapp_cloud_api_backend/models/whatsapp_template.py:0
+#, python-format
+msgid ""
+"The link for button '%(button)s' in template '%(template)s' is empty. "
+"Check the button's variable mapping."
+msgstr ""
+"%(template)s şablonundaki ‘%(button)s’ düğmesinin bağlantısı boş. "
+"Düğmenin değişken eşlemesini kontrol edin."
+
+#. module: whatsapp_cloud_api_backend
+#. odoo-python
 #: code:addons/whatsapp_cloud_api_backend/wizard/whatsapp_composer.py:0
 #, python-format
 msgid "The source record no longer exists."

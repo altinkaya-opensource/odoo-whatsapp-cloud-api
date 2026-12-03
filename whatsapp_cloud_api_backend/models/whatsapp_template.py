@@ -5,6 +5,7 @@ import re
 from datetime import date, datetime
 
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 from odoo.tools.safe_eval import safe_eval
 
 
@@ -403,15 +404,24 @@ class WhatsAppTemplate(models.Model):
             if btn_type == "URL" and btn_data.get("has_variable"):
                 # URL button with dynamic parameter
                 params = button_vars.get(btn_idx, [])
-                if params:
-                    components.append(
-                        {
-                            "type": "button",
-                            "sub_type": "url",
-                            "index": str(btn_idx),
-                            "parameters": params,
-                        }
+                if not params or any(not param["text"].strip() for param in params):
+                    raise UserError(
+                        _(
+                            "The link for button '%(button)s' in template "
+                            "'%(template)s' is empty. "
+                            "Check the button's variable mapping.",
+                            button=btn_data["text"],
+                            template=self.name,
+                        )
                     )
+                components.append(
+                    {
+                        "type": "button",
+                        "sub_type": "url",
+                        "index": str(btn_idx),
+                        "parameters": params,
+                    }
+                )
 
         payload = {
             "name": self.name,
