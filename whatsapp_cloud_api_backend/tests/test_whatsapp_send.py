@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
 
 from odoo.addons.queue_job.tests.common import trap_jobs
@@ -69,3 +70,54 @@ class TestWhatsAppSend(TransactionCase):
         result = self._send("send_reply_message", "answer", "wamid.shared")
         reply = self.env["whatsapp.message"].browse(result["message_id"])
         self.assertEqual(reply.replied_message_id, self._target(self.thread))
+
+    def test_dynamic_url_button_requires_a_suffix_before_sending(self):
+        self.backend.waba_id = "test-waba"
+        template = self.env["whatsapp.template"].create(
+            {
+                "name": "quote_link",
+                "waba_id": self.backend.waba_id,
+                "status": "APPROVED",
+                "language": "en",
+                "components": [
+                    {
+                        "type": "BUTTONS",
+                        "buttons": [
+                            {
+                                "type": "URL",
+                                "text": "Help",
+                                "url": "https://example.org",
+                            },
+                            {
+                                "type": "URL",
+                                "text": "View quote",
+                                "url": "https://example.org/{{1}}",
+                            },
+                        ],
+                    }
+                ],
+            }
+        )
+        with patch.object(type(self.thread), "_send_message") as send:
+            with self.assertRaisesRegex(UserError, "View quote"):
+                self.thread.send_template_message(template, self.backend)
+            template.action_parse_variables()
+            with self.assertRaisesRegex(UserError, "View quote"):
+                self.thread.send_template_message(template, self.backend)
+            send.assert_not_called()
+
+            template.variable_ids.write(
+                {"value_type": "code", "python_code": "result = 'abc123'"}
+            )
+            self.thread.send_template_message(template, self.backend)
+            self.assertEqual(
+                send.call_args.kwargs["payload"]["template"]["components"],
+                [
+                    {
+                        "type": "button",
+                        "sub_type": "url",
+                        "index": "1",
+                        "parameters": [{"type": "text", "text": "abc123"}],
+                    }
+                ],
+            )
